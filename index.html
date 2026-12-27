@@ -1,0 +1,588 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameZone Pro</title>
+
+<style>
+:root {
+  --bg: #0b1020;
+  --panel: #151d33;
+  --text: #f5f7ff;
+  --muted: #9ca9c7;
+  --accent: #7c5cff;
+  --cyan: #28d7f5;
+  --border: #273451;
+}
+.light {
+  --bg: #eef2ff;
+  --panel: #ffffff;
+  --text: #17203b;
+  --muted: #65708b;
+  --border: #d8def0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: .3s;
+}
+header {
+  text-align: center;
+  padding: 25px 15px;
+  background: linear-gradient(135deg,#6c3cff,#00bce8);
+  color: white;
+}
+header h1 { margin: 0; font-size: 30px; }
+header p { margin: 8px 0 0; }
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 15px;
+}
+button, select {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  background: var(--panel);
+  color: var(--text);
+  font-weight: bold;
+}
+button:hover { transform: translateY(-2px); }
+.active, .primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.container {
+  max-width: 650px;
+  margin: auto;
+  padding: 15px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+h2 { margin-top: 0; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+}
+.stat {
+  text-align: center;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 15px 5px;
+}
+.stat strong {
+  display: block;
+  font-size: 25px;
+  color: var(--cyan);
+  margin-bottom: 5px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  max-width: 360px;
+  margin: 20px auto;
+}
+.cell {
+  aspect-ratio: 1;
+  font-size: clamp(35px,12vw,65px);
+  border-radius: 15px;
+  background: var(--bg);
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+.cell.x { color: #28d7f5; }
+.cell.o { color: #ff6ca8; }
+.cell.win {
+  background: #1b8d6b;
+  color: white;
+  border-color: #36e0a8;
+}
+.status {
+  text-align: center;
+  font-size: 19px;
+  font-weight: bold;
+  min-height: 28px;
+  color: var(--cyan);
+}
+.hidden { display: none !important; }
+.memory-board {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 10px;
+  max-width: 380px;
+  margin: 20px auto;
+}
+.card {
+  aspect-ratio: 1;
+  font-size: clamp(22px,7vw,38px);
+  background: linear-gradient(135deg,#7c5cff,#20bde7);
+  color: white;
+  border: none;
+  border-radius: 12px;
+}
+.card.flipped, .card.matched {
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+.card.matched { border-color: #26c99a; }
+footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 20px;
+}
+@media(max-width:400px) {
+  .panel { padding: 14px; }
+  .board, .memory-board { gap: 7px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🎮 GameZone Pro</h1>
+  <p>Play • Challenge • Win • Have Fun!</p>
+</header>
+
+<nav>
+  <button id="ticTab" class="active" onclick="showGame('tic')">⭕ Tic Tac Toe</button>
+  <button id="memTab" onclick="showGame('memory')">🧠 Memory Match</button>
+  <button onclick="toggleTheme()">🌗 Theme</button>
+  <button onclick="toggleSound()" id="soundBtn">🔊 Sound ON</button>
+</nav>
+
+<div class="container">
+
+  <section class="panel">
+    <h2>🏆 Your Scoreboard</h2>
+    <div class="stats">
+      <div class="stat">
+        <strong id="wins">0</strong>Wins
+      </div>
+      <div class="stat">
+        <strong id="draws">0</strong>Draws
+      </div>
+      <div class="stat">
+        <strong id="losses">0</strong>Losses
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="ticGame">
+    <h2>⭕ Tic Tac Toe</h2>
+
+    <div class="controls">
+      <select id="mode" onchange="newTic()">
+        <option value="ai">Play vs Computer</option>
+        <option value="two">2 Players</option>
+      </select>
+
+      <select id="difficulty" onchange="newTic()">
+        <option value="easy">Easy AI</option>
+        <option value="medium">Medium AI</option>
+        <option value="hard">Hard AI</option>
+      </select>
+    </div>
+
+    <div class="status" id="ticStatus">Your turn: X</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="controls">
+      <button class="primary" onclick="newTic()">🔄 New Game</button>
+      <button onclick="resetScore()">🧹 Reset Score</button>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="memoryGame">
+    <h2>🧠 Memory Match</h2>
+    <p style="text-align:center;color:var(--muted)">
+      Find all matching emoji pairs!
+    </p>
+
+    <div class="status" id="memStatus">Moves: 0 | Pairs: 0/8</div>
+
+    <div class="memory-board" id="memoryBoard"></div>
+
+    <div class="controls">
+      <button class="primary" onclick="newMemory()">🔄 Restart</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>✨ About GameZone</h2>
+    <p>Play fun mini-games, challenge the computer, beat your friends, and track your victories.</p>
+    <p>Built with HTML, CSS and JavaScript.</p>
+  </section>
+
+</div>
+
+<footer>
+  GameZone Pro © 2026 | Keep Playing! 🎮
+</footer>
+
+<script>
+/* SCOREBOARD */
+let score = JSON.parse(localStorage.getItem("gzscore") ||
+  '{"wins":0,"draws":0,"losses":0}');
+
+function updateScore() {
+  wins.textContent = score.wins;
+  draws.textContent = score.draws;
+  losses.textContent = score.losses;
+  localStorage.setItem("gzscore", JSON.stringify(score));
+}
+
+function resetScore() {
+  if(confirm("Reset all scores?")) {
+    score = {wins:0,draws:0,losses:0};
+    updateScore();
+  }
+}
+
+/* SOUND */
+let soundOn = true;
+
+function toggleSound() {
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+}
+
+function beep(freq=500) {
+  if(!soundOn) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.value = 0.05;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+    osc.onended = () => ctx.close();
+  } catch(e) {}
+}
+
+/* GAME NAVIGATION */
+function showGame(game) {
+  ticGame.classList.toggle("hidden", game !== "tic");
+  memoryGame.classList.toggle("hidden", game !== "memory");
+  ticTab.classList.toggle("active", game === "tic");
+  memTab.classList.toggle("active", game === "memory");
+}
+
+/* TIC TAC TOE */
+let cells = Array(9).fill("");
+let finished = false;
+let human = "X";
+let computer = "O";
+let winningLines = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function newTic() {
+  cells = Array(9).fill("");
+  finished = false;
+  ticStatus.textContent = "Your turn: X";
+  renderBoard();
+}
+
+function renderBoard() {
+  board.innerHTML = "";
+  cells.forEach((value,i) => {
+    const b = document.createElement("button");
+    b.className = "cell " + value.toLowerCase();
+    b.textContent = value;
+    b.onclick = () => move(i);
+    b.disabled = !!value || finished;
+    board.appendChild(b);
+  });
+}
+
+function getWinner(b) {
+  for(const line of winningLines) {
+    if(b[line[0]] && b[line[0]] === b[line[1]] &&
+       b[line[1]] === b[line[2]]) {
+      return {player:b[line[0]], line};
+    }
+  }
+  return null;
+}
+
+function move(i) {
+  if(cells[i] || finished) return;
+
+  cells[i] = human;
+  beep(550);
+
+  if(checkResult()) return;
+
+  if(mode.value === "ai") {
+    ticStatus.textContent = "Computer is thinking...";
+    setTimeout(() => {
+      const choice = aiMove();
+      if(choice !== undefined) {
+        cells[choice] = computer;
+        beep(350);
+      }
+      checkResult();
+      renderBoard();
+    },350);
+  } else {
+    human = human === "X" ? "O" : "X";
+    ticStatus.textContent = "Your turn: " + human;
+  }
+
+  renderBoard();
+}
+
+function checkResult() {
+  const result = getWinner(cells);
+
+  if(result) {
+    finished = true;
+    ticStatus.textContent = result.player + " wins! 🎉";
+    result.line.forEach(i => {
+      board.children[i].classList.add("win");
+    });
+
+    if(mode.value === "ai") {
+      if(result.player === human) score.wins++;
+      else score.losses++;
+    } else {
+      score.wins++;
+    }
+
+    updateScore();
+    beep(750);
+    return true;
+  }
+
+  if(cells.every(Boolean)) {
+    finished = true;
+    ticStatus.textContent = "It's a draw! 🤝";
+    score.draws++;
+    updateScore();
+    return true;
+  }
+
+  return false;
+}
+
+/* COMPUTER AI */
+function aiMove() {
+  const empty = cells.map((v,i) => v ? null : i).filter(v => v !== null);
+  if(!empty.length) return;
+
+  if(difficulty.value === "easy") {
+    return empty[Math.floor(Math.random()*empty.length)];
+  }
+
+  if(difficulty.value === "medium") {
+    const win = findWinningMove(computer);
+    if(win !== undefined) return win;
+
+    const block = findWinningMove(human);
+    if(block !== undefined) return block;
+
+    return empty[Math.floor(Math.random()*empty.length)];
+  }
+
+  return bestMove();
+}
+
+function findWinningMove(player) {
+  for(let i=0;i<9;i++) {
+    if(!cells[i]) {
+      cells[i] = player;
+      const win = getWinner(cells);
+      cells[i] = "";
+      if(win) return i;
+    }
+  }
+}
+
+/* HARD AI: MINIMAX */
+function bestMove() {
+  let bestScore = -Infinity;
+  let moveIndex;
+
+  for(let i=0;i<9;i++) {
+    if(!cells[i]) {
+      cells[i] = computer;
+      const s = minimax(cells,0,false);
+      cells[i] = "";
+      if(s > bestScore) {
+        bestScore = s;
+        moveIndex = i;
+      }
+    }
+  }
+  return moveIndex;
+}
+
+function minimax(b,depth,isMax) {
+  const result = getWinner(b);
+  if(result) {
+    return result.player === computer ? 10-depth : depth-10;
+  }
+  if(b.every(Boolean)) return 0;
+
+  if(isMax) {
+    let best = -Infinity;
+    for(let i=0;i<9;i++) {
+      if(!b[i]) {
+        b[i] = computer;
+        best = Math.max(best,minimax(b,depth+1,false));
+        b[i] = "";
+      }
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for(let i=0;i<9;i++) {
+      if(!b[i]) {
+        b[i] = human;
+        best = Math.min(best,minimax(b,depth+1,true));
+        b[i] = "";
+      }
+    }
+    return best;
+  }
+}
+
+/* MEMORY MATCH */
+const emojis = ["🐱","🐶","🦊","🐼","🐸","🦁","🐵","🐧"];
+let deck = [];
+let first = null;
+let second = null;
+let lock = false;
+let moves = 0;
+let pairs = 0;
+
+function newMemory() {
+  deck = [...emojis,...emojis]
+    .sort(() => Math.random() - 0.5);
+  first = second = null;
+  lock = false;
+  moves = pairs = 0;
+  memStatus.textContent = "Moves: 0 | Pairs: 0/8";
+  renderMemory();
+}
+
+function renderMemory() {
+  memoryBoard.innerHTML = "";
+
+  deck.forEach((emoji,i) => {
+    const b = document.createElement("button");
+    b.className = "card";
+    b.textContent = "❓";
+
+    if(emoji.open || emoji.matched) {
+      b.textContent = emoji;
+      b.classList.add("flipped");
+    }
+
+    if(emoji.matched) {
+      b.classList.add("matched");
+    }
+
+    b.onclick = () => flipCard(i);
+    b.disabled = lock || emoji.open || emoji.matched;
+
+    memoryBoard.appendChild(b);
+  });
+}
+
+function flipCard(i) {
+  if(lock || deck[i].open || deck[i].matched) return;
+
+  deck[i].open = true;
+  beep(500);
+  renderMemory();
+
+  if(first === null) {
+    first = i;
+    return;
+  }
+
+  second = i;
+  moves++;
+
+  if(deck[first] === deck[second]) {
+    deck[first].matched = true;
+    deck[second].matched = true;
+    pairs++;
+    first = second = null;
+    beep(750);
+    renderMemory();
+    memStatus.textContent =
+      "Moves: " + moves + " | Pairs: " + pairs + "/8";
+
+    if(pairs === 8) {
+      memStatus.textContent = "🎉 You won in " + moves + " moves!";
+      score.wins++;
+      updateScore();
+    }
+  } else {
+    lock = true;
+    memStatus.textContent =
+      "Moves: " + moves + " | Pairs: " + pairs + "/8";
+
+    setTimeout(() => {
+      deck[first].open = false;
+      deck[second].open = false;
+      first = second = null;
+      lock = false;
+      renderMemory();
+    },850);
+  }
+}
+
+/* THEME */
+function toggleTheme() {
+  document.body.classList.toggle("light");
+  localStorage.setItem(
+    "gztheme",
+    document.body.classList.contains("light") ? "light" : "dark"
+  );
+}
+
+if(localStorage.getItem("gztheme") === "light") {
+  document.body.classList.add("light");
+}
+
+/* START */
+updateScore();
+newTic();
+newMemory();
+</script>
+
+</body>
+</html>
